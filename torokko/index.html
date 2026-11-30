@@ -247,8 +247,8 @@ function fx(dt){
   for(const p of S.pops)p.t+=dt;S.pops=S.pops.filter(p=>p.t<.7);
   if(S.dr){
     const D=S.dr;D.t+=dt;const d=S.z+TZ+.75-D.zJ;
-    if(D.back==null&&d>LEN+.5)D.back=0;
-    if(D.back!=null){D.back+=dt;if(D.back>=.35)S.dr=null;}
+    if(D.back==null&&d>LEN*.72)D.back=0;
+    if(D.back!=null){D.back+=dt;if(D.back>=BACKT)S.dr=null;}
     const p=S.dr&&trolleyPose();
     if(p&&p.slide){
       if(!D.landed){D.landed=true;sfx.drift();S.shake=Math.max(S.shake,.45);}
@@ -385,11 +385,12 @@ function speedLines(){
 }
 function trolleyPose(){
   const D=S.dr;if(!D)return null;
-  const d=S.z+TZ+.75-D.zJ,tgt=Math.max(1.5,2*off(Math.min(LEN,Math.max(0,d)))+.7);
-  if(D.back!=null){const b=Math.min(1,D.back/.35),e=1-(1-b)**2;return{psi:Math.PI/2*(1-e),len:tgt+(1.5-tgt)*e,h:.5*Math.sin(Math.PI*b),slide:false};}
+  const MAXL=2*AMP+.7;
+  if(D.back!=null){const b=Math.min(1,D.back/BACKT),e=1-(1-b)**3;return{psi:Math.PI/2+e*Math.PI*1.5,len:MAXL+(1.5-MAXL)*e,h:.8*Math.sin(Math.PI*b),slide:false};}
   const u=Math.min(1,D.t/.42),e=1-(1-u)**3;
-  return{psi:e*Math.PI*2.5,len:1.5+(tgt-1.5)*u,h:1.1*Math.sin(Math.PI*u),slide:u>=1};
+  return{psi:e*Math.PI*2.5,len:1.5+(MAXL-1.5)*e,h:1.1*Math.sin(Math.PI*u),slide:u>=1};
 }
+const BACKT=.45;
 function tRot(p,lx,lz){const c=Math.cos(p.psi),sn=Math.sin(p.psi),cz=S.z+TZ+.75;return[S.tx+lx*c-lz*sn,cz+lx*sn+lz*c];}
 function drawBox(p){
   const W2=.75,D2=p.len/2,hb=.35+p.h,ht=1.25+p.h,IRON=[150,86,48];
