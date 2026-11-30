@@ -123,7 +123,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),lc=$('lc'),lx=lc.getContext('2d');
 const AMBER='#ffcf6e',RED='#ff5a3c',HL='rgba(255,225,77,.75)',MARU='"Zen Old Mincho","Noto Serif JP",serif';
-const CAMH=3.0,CEIL=4.3,WT=3.8,NEARD=.9,FAR=95,TZ=5,LEN=18,AMP=1.7,V0=12,ACC=.62,ACC2=.02,SEG=6;
+const CAMH=3.0,CEIL=4.3,WT=3.8,NEARD=.9,FAR=95,TZ=5,LEN=18,AMP=1.7,V0=15,ACC=.8,ACC2=.02,AMAX=.8+.02*60,SEG=6;
 const HIMG=['human0.png','human1.png'].map(u=>{const i=new Image();i.src=u;return i;});
 const SIMG=new Image();SIMG.src='scalper.png';
 const NIMG=[0,'n1.png','n2.png','n3.png'].map(u=>{if(!u)return null;const i=new Image();i.src=u;return i;});
@@ -165,7 +165,14 @@ const gate=()=>{const R=Math.min(LW*.3,LH*.42);return{R,cx:LW/2,cy:LH*.3};};
 $('ctl').addEventListener('pointerdown',e=>{if(mode!=='play'||paused)return;e.preventDefault();try{$('ctl').setPointerCapture(e.pointerId);}catch(_){}LV.kx=LV.tx;LV.ky=LV.ty;LV.drag={id:e.pointerId,x:e.clientX,y:e.clientY,kx:LV.tx,ky:LV.ty};});
 $('ctl').addEventListener('pointermove',e=>{const d=LV.drag;if(!d||d.id!==e.pointerId)return;const{R}=gate();setLever(d.kx+(e.clientX-d.x)/(R*.8),d.ky+(e.clientY-d.y)/(R*.8),false);});
 const up=e=>{const d=LV.drag;if(!d||d.id!==e.pointerId)return;LV.drag=null;setLever(LV.kx,LV.ky,true);};
-$('ctl').addEventListener('pointerup',up);$('ctl').addEventListener('pointercancel',up);
+// release-zone snap: the lever tilts toward the zone where the finger left (single tap works)
+const upZone=e=>{const d=LV.drag;if(!d||d.id!==e.pointerId)return;LV.drag=null;
+  const r=lc.getBoundingClientRect(),{R,cx,cy}=gate(),dx=e.clientX-r.left-cx,dy=e.clientY-r.top-cy;let x,y;
+  if(dy>0&&dy>Math.abs(dx)*1.43){x=0;y=1;}            // drift: narrow fan straight down (±35°)
+  else if(Math.abs(dx)<R*.12){setLever(LV.kx,LV.ky,true);return;} // dead center: keep as is
+  else{x=dx<0?-1:1;y=0;}
+  const ox=LV.kx,oy=LV.ky;setLever(x,y,true);LV.kx=ox;LV.ky=oy;};
+$('ctl').addEventListener('pointerup',upZone);$('ctl').addEventListener('pointercancel',up);
 function stepLever(dt){if(LV.drag)return;const k=Math.min(1,dt*14);LV.kx+=(LV.tx-LV.kx)*k;LV.ky+=(LV.ty-LV.ky)*k;}
 function drawLever(){
   const g=lx,{R,cx,cy}=gate();
@@ -196,7 +203,7 @@ function drawLever(){
 // ---------- game ----------
 function newGame(){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null};leverReset();LV.kx=LV.ky=0;while(S.nextZ<140)spawn();}
 function spawn(){
-  const zJ=S.nextZ;S.nextZ+=34+Math.random()*16;
+  const zJ=S.nextZ;S.nextZ+=LEN+(16+Math.random()*16)*(S.rush?.7:1);
   // 4 patterns: 転売ヤー+人間 40% / 転売ヤー+なし 25% / 人間+なし 20% / 両方転売ヤー 15%
   const r=Math.random(),pair=r<.4?['s','h']:r<.65?['s','e']:r<.85?['h','e']:zJ>60?['s','s']:['s','h'];
   if(Math.random()<.5)pair.reverse();
@@ -209,13 +216,13 @@ function spawn(){
 }
 function update(dt){
   if(S.stop>0){S.stop-=dt;fx(dt);return;}
-  S.t+=dt;S.v+=(ACC+ACC2*S.t)*dt;S.vmax=Math.max(S.vmax,S.v);S.z+=S.v*dt;
+  S.t+=dt;const acc=ACC+ACC2*S.t;if(acc>=AMAX)S.rush=true;S.v+=Math.min(AMAX,acc)*dt;S.vmax=Math.max(S.vmax,S.v);S.z+=S.v*dt;
   const front=S.z+TZ+.9;
   for(const j of S.junc){
     if(!j.locked&&j.zJ<=front){
       if(!S.lever)return end('crash');
       j.choice=S.lever;j.locked=true;S.lever=null;leverReset();sfx.clack();
-      if(j.choice==='D'){S.v=Math.max(9,S.v*.8);S.dr={t:0,zJ:j.zJ,back:null,landed:false};tone(260,900,.22,'triangle',.08);}
+      if(j.choice==='D'){S.v=Math.max(9,S.v*.75);S.dr={t:0,zJ:j.zJ,back:null,landed:false};tone(260,900,.22,'triangle',.08);}
     }
     if(!j.locked)continue;
     for(const o of j.occ){
