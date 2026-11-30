@@ -32,6 +32,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{right:112px}
 #mu{position:absolute;top:6px;right:58px;width:44px;height:44px;border:2px solid var(--amber);border-radius:0;background:rgba(20,14,10,.7);color:var(--amber);display:flex;align-items:center;justify-content:center;padding:0}
 #mu .x{display:none}#mu.off .x{display:inline}#mu.off .w{display:none}
+#dlg{position:absolute;left:8px;right:8px;top:76px;z-index:4;display:flex;gap:10px;align-items:flex-start;background:rgba(20,14,10,.93);border:2px solid #c98b3a;padding:10px;height:118px;overflow:hidden;cursor:pointer}
+#dlg.hide{display:none}#dlg.hint{pointer-events:none;border-color:var(--red)}#dlg.hint #dlgNx{display:none}
+#dlgF{width:80px;height:80px;object-fit:cover;object-position:top;flex:none;background:#2a1d14;border:1px solid #6b4a2a}
+.db{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}#dlgT{flex:1}#dlgN{font-weight:900;color:var(--amber);font-size:14px}#dlgT{font-size:16px;line-height:1.55}#dlgNx{font-size:13px;text-align:right;color:#c9a67a}
 #credit{position:absolute;left:8px;bottom:6px;font-size:13px;color:rgba(244,230,204,.75);text-shadow:0 1px 3px #000;pointer-events:none}
 .vol{display:grid;gap:0;width:100%;max-width:320px;margin-top:6px;font-size:15px;color:#d9c3a0}
 .vol label{display:grid;grid-template-columns:4.5em 1fr;align-items:center;gap:10px;text-align:left}
@@ -63,6 +67,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
 .row.two{grid-template-columns:1fr 1.3fr}
 .btn.solo{grid-column:2}
 #rX,#rCopy{font-size:15px}
+.row.stack{grid-template-columns:1fr;grid-template-rows:3fr 2fr;min-height:130px;max-height:200px;height:26%}
 .split{display:grid;grid-template-rows:6fr 4fr;gap:8px;min-height:0}
 .why{font:900 30px "Zen Old Mincho","Noto Serif JP",serif;color:var(--red);margin:0}
 .why2{font-size:16px;margin:0 0 6px;color:#d9c3a0}
@@ -78,6 +83,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
     <div id="hud"><span class="mpw"><img src="moral.png" class="mp" alt="道徳ポイント"><b id="hP">0</b><small>pts</small></span><span>ぶっ飛ばした <b id="hS">0</b>個体</span><span><b id="hV">72</b>km/h</span></div>
     <button id="mu" aria-label="消音の切り替え"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
     <button id="pz" aria-label="一時停止">II</button>
+    <div id="dlg" class="hide"><img id="dlgF" alt=""><div class="db"><div id="dlgN"></div><div id="dlgT"></div><div id="dlgNx">▼ タップで次へ</div></div></div>
     <div id="credit">BGM：天命転折／ちゃもろめ</div>
   </div>
   <div id="ctl" aria-label="レバー：左右に倒すと切り替え、手前に引くと複線ドリフト"><canvas id="lc"></canvas></div>
@@ -96,7 +102,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
       <div class="best" id="tBest"></div>
       <div class="vol"><label>BGM<input type="range" min="0" max="100" class="vb" aria-label="BGM音量"></label><label>効果音<input type="range" min="0" max="100" class="vs" aria-label="効果音音量"></label></div>
     </div>
-    <div class="row"><button class="btn main solo" id="go">出発進行</button></div>
+    <div class="row stack"><button class="btn main" id="go">出発進行</button><button class="btn" id="tutGo">チュートリアル</button></div>
   </div>
 
   <div id="ovP" class="ov hide">
@@ -162,7 +168,7 @@ function constrain(x,y){return y>Math.abs(x)?[0,Math.min(1,Math.max(0,y))]:[Math
 function setLever(x,y,snap){[x,y]=constrain(x,y);LV.kx=x;LV.ky=y;const prev=S&&S.lever,c=leverChoice();if(snap){LV.tx=c==='L'?-1:c==='R'?1:0;LV.ty=c==='D'?1:0;}if(S&&mode==='play'){S.lever=c;if(c&&c!==prev)sfx.clack();}}
 function leverReset(){LV.drag=null;LV.tx=0;LV.ty=0;}
 const gate=()=>{const R=Math.min(LW*.3,LH*.42);return{R,cx:LW/2,cy:LH*.3};};
-$('ctl').addEventListener('pointerdown',e=>{if(mode!=='play'||paused)return;e.preventDefault();try{$('ctl').setPointerCapture(e.pointerId);}catch(_){}LV.kx=LV.tx;LV.ky=LV.ty;LV.drag={id:e.pointerId,x:e.clientX,y:e.clientY,kx:LV.tx,ky:LV.ty};});
+$('ctl').addEventListener('pointerdown',e=>{if(mode!=='play'||paused||(S&&S.tut&&S.tut.talk))return;e.preventDefault();try{$('ctl').setPointerCapture(e.pointerId);}catch(_){}LV.kx=LV.tx;LV.ky=LV.ty;LV.drag={id:e.pointerId,x:e.clientX,y:e.clientY,kx:LV.tx,ky:LV.ty};});
 $('ctl').addEventListener('pointermove',e=>{const d=LV.drag;if(!d||d.id!==e.pointerId)return;const{R}=gate();setLever(d.kx+(e.clientX-d.x)/(R*.8),d.ky+(e.clientY-d.y)/(R*.8),false);});
 const up=e=>{const d=LV.drag;if(!d||d.id!==e.pointerId)return;LV.drag=null;setLever(LV.kx,LV.ky,true);};
 // release-zone snap: the lever tilts toward the zone where the finger left (single tap works)
@@ -201,22 +207,28 @@ function drawLever(){
 }
 
 // ---------- game ----------
-function newGame(){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null};leverReset();LV.kx=LV.ky=0;while(S.nextZ<140)spawn();}
-function spawn(){
+function newGame(tut){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null};leverReset();LV.kx=LV.ky=0;
+  if(tut!=null){S.tut={step:tut,ts:1,talk:null,done:false};S.v=TV;S.nextZ=55;spawn(TUT[tut].pair);S.nextZ=1e9;return;}
+  while(S.nextZ<140)spawn();}
+function spawn(force){
   const zJ=S.nextZ;S.nextZ+=LEN+(16+Math.random()*16)*(S.rush?.7:1);
   // 4 patterns: 転売ヤー+人間 40% / 転売ヤー+なし 25% / 人間+なし 20% / 両方転売ヤー 15%
-  const r=Math.random(),pair=r<.4?['s','h']:r<.65?['s','e']:r<.85?['h','e']:zJ>60?['s','s']:['s','h'];
+  const r=Math.random(),pair=force?force.slice():r<.4?['s','h']:r<.65?['s','e']:r<.85?['h','e']:zJ>60?['s','s']:['s','h'];
   if(Math.random()<.5)pair.reverse();
   const both=pair[0]==='s'&&pair[1]==='s',t={'-1':pair[0],'1':pair[1]},occ=[];
   for(const side of[-1,1]){
     if(t[side]==='h')occ.push({side,z:zJ+9.5,jit:0,kind:'h',alive:true,seed:Math.random()});
-    else if(t[side]==='s'){const n=both?2+rnd(4):5;for(let i=0;i<n;i++)occ.push({side,z:zJ+8+i*.9,jit:(Math.random()-.5)*.5,kind:'s',alive:true,seed:Math.random()});}
+    else if(t[side]==='s'){const n=force&&both?3:both?2+rnd(4):5;for(let i=0;i<n;i++)occ.push({side,z:zJ+8+i*.9,jit:(Math.random()-.5)*.5,kind:'s',alive:true,seed:Math.random()});}
   }
   S.junc.push({zJ,both,occ,t,choice:null,locked:false,n:{'-1':occ.filter(o=>o.side<0).length,'1':occ.filter(o=>o.side>0).length},got:0});
 }
 function update(dt){
   if(S.stop>0){S.stop-=dt;fx(dt);return;}
-  S.t+=dt;const acc=ACC+ACC2*S.t;if(acc>=AMAX)S.rush=true;S.v+=Math.min(AMAX,acc)*dt;S.vmax=Math.max(S.vmax,S.v);S.z+=S.v*dt;
+  if(S.tut){const j=cur();
+    {const j0=S.junc[0];if(S.tut.step===2&&S.dr&&S.dr.landed&&j0&&j0.got>=j0.occ.length&&!S.tut.done){S.tut.done=true;return tutSuccess();}}
+    const req=j&&tutReq(j);if(j&&S.lever&&S.lever!==req){S.lever=null;leverReset();tone(220,160,.12,'square',.05);}
+    const hold=!!(j&&j.zJ-(S.z+TZ)<13&&S.lever!==req);S.tut.ts+=((hold?0:1)-S.tut.ts)*Math.min(1,dt*(hold?6:4));dt*=S.tut.ts;tutHint(hold);}
+  S.t+=dt;if(!S.tut){const acc=ACC+ACC2*S.t;if(acc>=AMAX)S.rush=true;S.v+=Math.min(AMAX,acc)*dt;}S.vmax=Math.max(S.vmax,S.v);S.z+=S.v*dt;
   const front=S.z+TZ+.9;
   for(const j of S.junc){
     if(!j.locked&&j.zJ<=front){
@@ -233,6 +245,7 @@ function update(dt){
       launch(o,j);
     }
   }
+  if(S.tut&&!S.tut.done){const j=S.junc[0];if(S.tut.step<2&&j&&j.locked&&S.z+TZ>j.zJ+LEN+6){S.tut.done=true;tutHint(false);return tutSuccess();}}
   S.junc=S.junc.filter(j=>j.zJ+LEN+4>S.z);
   while(S.nextZ<S.z+140)spawn();
   const tz=S.z+TZ,j=jAt(tz);S.tx=j&&j.locked&&j.choice!=='D'?(j.choice==='L'?-1:1)*off(tz-j.zJ):0;
@@ -243,7 +256,7 @@ function launch(o,j){
   const pt=Math.max(1,Math.round((S.v*6/10)**2));S.score++;S.pts+=pt;j.got++;
   const x=px(S.tx,TZ),y=py(TZ,1.2);
   S.fly.push({x,y,vx:(Math.random()-.5)*W*1.3+o.side*W*.3,vy:-H*(1.6+Math.random()*.5),r:0,vr:(Math.random()-.5)*16,s:F/TZ*.5,seed:o.seed});
-  S.pops.push({t:0,txt:'+'+pt});if(S.pops.length>3)S.pops.shift();
+  S.pops=[{t:0,txt:'+'+pt}];
   S.shake=Math.max(S.shake,.35);S.stop=.035;sfx.hit();
 }
 function fx(dt){
@@ -267,7 +280,7 @@ function fx(dt){
   S.dust=S.dust.filter(d=>d.z-S.z>NEARD);
   S.shake=Math.max(0,S.shake-dt*2.5);
 }
-function end(r){bgmStop();mode='over';S.over=r;S.shake=r==='time'?0:1.2;leverReset();r==='time'?sfx.end():sfx.crash();setTimeout(showResult,r==='time'?500:1300);}
+function end(r){if(S.tut)return tutFail(r);bgmStop();mode='over';S.over=r;S.shake=r==='time'?0:1.2;leverReset();r==='time'?sfx.end():sfx.crash();setTimeout(showResult,r==='time'?500:1300);}
 
 // ---------- drawing ----------
 function seg(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
@@ -374,8 +387,9 @@ function draw(){
   for(const s of S.stars){const k=1-s.t/.9;ctx.fillStyle='#ffe14d';ctx.strokeStyle='#b5651d';star(s.x,s.y,14*k+4);ctx.globalAlpha=k;ctx.globalAlpha=1;}
   ctx.strokeStyle='#ffb347';for(const p of S.sparks)seg(p.x,p.y,p.x-p.vx*.03,p.y-p.vy*.03);
   ctx.textAlign='center';
-  {const hr=$('hP').getBoundingClientRect(),cr=cv.getBoundingClientRect(),bx=hr.right-cr.left+34,by=hr.bottom-cr.top+18;ctx.textAlign='left';
-   S.pops.forEach((p,i)=>{ctx.globalAlpha=Math.max(0,1-p.t/.7);ctx.font=`900 17px ${MARU}`;ctx.lineWidth=4;ctx.strokeStyle='#1a0c05';const y=by+i*19-p.t*10;ctx.strokeText(p.txt,bx,y);ctx.fillStyle=AMBER;ctx.fillText(p.txt,bx,y);});ctx.textAlign='center';}ctx.globalAlpha=1;
+  {const hr=$('hP').getBoundingClientRect(),cr=cv.getBoundingClientRect(),by=hr.bottom-cr.top-3;ctx.textAlign='left';ctx.font=`900 17px ${MARU}`;
+   for(const p of S.pops){ctx.globalAlpha=Math.max(0,1-p.t/.7);const tw=ctx.measureText(p.txt).width,x=Math.min(hr.right-cr.left+34,W-110-tw),y=by-p.t*8;ctx.lineWidth=4;ctx.strokeStyle='#1a0c05';ctx.strokeText(p.txt,x,y);ctx.fillStyle=AMBER;ctx.fillText(p.txt,x,y);}
+   ctx.globalAlpha=1;ctx.textAlign='center';}ctx.globalAlpha=1;
   const big=(t,c)=>{ctx.save();ctx.translate(W/2,H*.46);ctx.rotate(-.07);ctx.font=`900 ${Math.min(48,W*.12)}px ${MARU}`;ctx.lineWidth=8;ctx.strokeStyle='#1a0c05';ctx.strokeText(t,0,0);ctx.fillStyle=c;ctx.fillText(t,0,0);ctx.restore();};
   if(S.over&&S.over!=='time'){ctx.fillStyle='rgba(255,40,20,.18)';ctx.fillRect(0,0,W,H);big(S.over==='human'?'人身事故':'激突',RED);}
   drawCount();
@@ -480,9 +494,82 @@ function drawCount(){
   const ph=(S.cd%CD)/CD,e=Math.min(1,ph/.28),sc=1+3.2*(1-e)**2,al=ph<.85?1:1-(ph-.85)/.15,h=Math.min(W*.55,H*.42)*sc,w=h*im.naturalWidth/im.naturalHeight;
   ctx.save();ctx.globalAlpha=Math.max(0,al)*Math.min(1,.35+e);ctx.drawImage(im,W/2-w/2,H*.42-h/2,w,h);ctx.restore();
 }
+
+// ---------- tutorial (練習) ----------
+const TV=11;
+const FACE={t:{normal:'tut_normal.png',smile:'tut_smile.png',doya:'tut_doya.png',surprise:'tut_surprise.png'},k:{normal:'kai.png'}};
+const NAME={t:'チュートリアルお姉さん',k:'解説お姉さん'};
+const INTRO=[
+  ['k','normal','今日はトロッコ問題についてお話します。'],
+  ['t','surprise','これ私の（役割）ッ！私の（役割）に（何を）するッ！'],
+  ['k','normal','あら、いたんですね。じゃあ早速はじめてください。'],
+  ['t','smile','はーい、いらっしゃい。私はチュートリアルお姉さん。'],
+        ['t','smile','今日はあなたに、トロッコの正しい乗り方を教えてあげるわ。'],
+  ['k','normal','解説お姉さんです。トロッコ問題って、トロッコには乗らないはずだけど'],
+  ['t','normal','先輩は黙ってて。'],
+  ['k','normal','ぴー。'],
+];
+const TUT=[
+  {pair:['h','e'],need:'e',
+   pre:[['t','normal','まずは基本から。線路の先が二股に分かれてるでしょ？'],
+        ['t','normal','トロッコは分岐の前で、必ずどっちかを選ばないといけないの。'],
+        ['t','smile','画面の下のレバーの、行きたい側をタップしてね。'],
+        ['t','smile','今回は、緑の作業員さんがいない、空いてる方よ。']],
+   hint:'作業員さんのいない方に、レバーを倒して！',
+   post:[['t','doya','安全確認ヨシ！作業員さんを轢いちゃったら現場猫案件で即ゲーム終了だからね。'],
+         ['k','normal','いきなりゲームの話しないで。'],
+         ['t','surprise','それと、何も選ばずに分岐に突っ込むと……'],
+         ['t','surprise','分岐器に激突して終わりよ。<br>どんなに迷っても、必ずどっちかは選ぶこと。'],
+         ['k','normal','「選ばないこともまた選択である」という議論もありますが、'],
+         ['k','normal','このゲームではそんな甘えは殺します。']]},
+  {pair:['s','e'],need:'s',
+   pre:[['k','normal','また人が見えてきましたよ。'],
+        ['t','smile','人じゃないわ。転売ヤーよ。'],
+        ['k','normal','失礼しました。転売ヤーは人間じゃないですからね。']],
+   hint:'転売ヤーのいる方に、レバーを倒して！',
+   post:[['k','normal','ヨシ！'],
+         ['t','smile','ナイス轢き！'],
+         ['k','normal','やったぜ。'],
+         ['t','doya','轢いた瞬間のスピードが速いほど「道徳ポイント」がたくさんもらえるの。'],
+         ['k','normal','最高位人権道徳者を目指すやつですね！人権に非ずんば、人に非ず！'],
+         ['t','smile','トロッコはどんどん加速するから、後半ほど稼げるわ。'],
+        ['t','smile','そのぶん、判断も忙しくなるけどね。']]},
+  {pair:['s','s'],need:'D',
+   pre:[['k','normal','あら、両方の線路に転売ヤーがいて、迷っちゃう！これこそトロッコ問題の醍醐味ね！'],
+        ['t','doya','こんな時は、レバーを下にタップして…。']],
+   hint:'レバーを下にタップ！',
+   post:[['t','smile','…複線ドリフト！'],
+         ['k','normal','この光景……デジャヴ！'],
+         ['t','smile','両方まとめて轢けちゃうの！'],
+         ['k','normal','本当に嬉しい。気分はもう峠の走り屋ですよ。'],
+         ['t','normal','ただし、ドリフトするとスピードが落ちるわ。'],
+        ['t','normal','1人あたりの点は下がるけど、そのぶん安全にもなる。使いどころが腕の見せどころさんよ。'],
+         ['k','normal','もちろん作業員さんがいるところに複線ドリフトしたら人身事故ですからね。'],
+         ['t','smile','これで練習はおしまい。<br>さあ、行ってらっしゃい。あなたの正義、見せてもらうわ。']]},
+];
+function tutReq(j){const need=TUT[S.tut.step].need;if(need==='D')return 'D';return j.t['-1']===need?'L':'R';}
+const FAIL={
+  crash:[['t','surprise','あらら、レバーを倒さないと分岐器に激突しちゃうの。<br>もう一回ね。']],
+  human:[['t','surprise','あっ、作業員さんを轢いちゃった！それは一発アウトよ。<br>もう一回ね。']],
+  miss:[['t','normal','空いてる方に行っちゃったわね。今回は転売ヤーの方を選んで。<br>もう一回ね。']],
+  nodrift:[['t','normal','今回は、レバーを下にタップしてドリフトしてみて。<br>もう一回ね。']],
+};
+function talk(lines,then){S.tut.talk={lines,i:0,then};renderTalk();}
+function renderTalk(){const T=S&&S.tut&&S.tut.talk;if(!T)return;const[who,face,txt]=T.lines[T.i];
+  $('dlg').className='';$('dlgF').src=FACE[who][face]||FACE[who].normal;$('dlgN').textContent=NAME[who];$('dlgT').innerHTML=txt;}
+function tutNext(){const T=S&&S.tut&&S.tut.talk;if(!T)return;T.i++;if(T.i<T.lines.length)return renderTalk();
+  S.tut.talk=null;$('dlg').className='hide';if(T.then)T.then();}
+function tutHint(on){if(!S||!S.tut||S.tut.talk)return;const d=$('dlg');
+  if(on){d.className='hint';$('dlgF').src=FACE.t.normal;$('dlgN').textContent=NAME.t;$('dlgT').textContent=TUT[S.tut.step].hint;}
+  else if(d.className==='hint')d.className='hide';}
+function tutStep(n,lines){newGame(n);mode='play';talk(lines,null);}
+function tutFail(r){const n=S.tut.step;S.shake=r==='human'||r==='crash'?1:0;if(r==='human'||r==='crash')sfx.crash();tutHint(false);
+  S.tut.done=true;talk(FAIL[r]||FAIL.crash,()=>{newGame(n);mode='play';});}
+function tutSuccess(){const n=S.tut.step;talk(TUT[n].post,()=>{if(n<2)tutStep(n+1,TUT[n+1].pre);else showTitle();});}
+function startTut(){au();bgmPlay();['ovT','ovP','ovR'].forEach(i=>$(i).classList.add('hide'));paused=false;tutStep(0,INTRO.concat(TUT[0].pre));}
 function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;stepLever(dt);
   if(S&&mode==='count')countStep(dt);
-  if(S&&mode==='play'&&!paused)update(dt);else if(S&&mode==='over')fx(dt);
+  if(S&&mode==='play'&&!paused&&!(S.tut&&S.tut.talk))update(dt);else if(S&&mode==='over')fx(dt);
   if(S){$('hP').textContent=S.pts;$('hS').textContent=S.score;$('hV').textContent=Math.round(S.v*6);}
   try{draw();}catch(e){console.error(e);}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
@@ -492,7 +579,7 @@ const ranks=[[0,'傍観者'],[5000,'見習い車掌'],[20000,'転売ヤー狩り
 const getBest=()=>{try{return+localStorage.getItem('shunjun-trolley-best2')||0}catch(e){return 0}};
 const setBest=v=>{try{localStorage.setItem('shunjun-trolley-best2',v)}catch(e){}};
 const rankOf=n=>ranks.filter(a=>n>=a[0]).pop()[1];
-function showTitle(){bgmStop();mode='title';S=null;paused=false;leverReset();$('ovT').classList.remove('hide');$('ovP').classList.add('hide');$('ovR').classList.add('hide');const b=getBest();$('tBest').textContent=b?`自己ベスト ${b} pts`:'';}
+function showTitle(){bgmStop();$('dlg').className='hide';mode='title';S=null;paused=false;leverReset();$('ovT').classList.remove('hide');$('ovP').classList.add('hide');$('ovR').classList.add('hide');const b=getBest();$('tBest').textContent=b?`自己ベスト ${b} pts`:'';}
 function bgmPlay(){const a=$('bgm');try{applyVol(false);const p=a.play();if(p)p.catch(()=>{});}catch(e){}}
 function bgmStop(){try{$('bgm').pause();}catch(e){}}
 function start(){au();const a=$('bgm');try{a.currentTime=0;const pp=a.play();if(pp)pp.then(()=>{if(mode==='count')a.pause();}).catch(()=>{});}catch(e){}newGame();mode='count';S.cd=0;S.cdLast=0;paused=false;['ovT','ovP','ovR'].forEach(i=>$(i).classList.add('hide'));}
@@ -509,6 +596,8 @@ function showResult(){
 function pause(on){if(mode!=='play')return;paused=on;if(on){leverReset();bgmStop();}else bgmPlay();$('ovP').classList.toggle('hide',!on);}
 
 $('go').addEventListener('click',start);
+$('tutGo').addEventListener('click',startTut);
+document.getElementById('app').addEventListener('click',e=>{if(!(S&&S.tut&&S.tut.talk))return;if(e.target.closest('#pz,#mu,.ov'))return;tutNext();});
 document.querySelectorAll('.vb').forEach(i=>i.addEventListener('input',()=>{VOL.bgm=+i.value;VOL.mute=false;applyVol(true);}));
 document.querySelectorAll('.vs').forEach(i=>i.addEventListener('input',()=>{VOL.se=+i.value;VOL.mute=false;applyVol(true);}));
 document.querySelectorAll('.vs').forEach(i=>i.addEventListener('change',()=>{au();sfx.hit();}));
