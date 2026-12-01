@@ -97,7 +97,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
         <li>分岐の前にレバーを倒さないと激突</li>
         <li>緑の作業員さんを轢いたら終了</li>
         <li>転売ヤーを轢くと道徳ポイント。速いほど高得点。</li>
-        <li>レバーを下に引くと複線ドリフトで減速するぞ！</li>
+        <li>レバーを下に引くと複線ドリフト！</li>
       </ul>
       <div class="best" id="tBest"></div>
       <div class="vol"><label>BGM<input type="range" min="0" max="100" class="vb" aria-label="BGM音量"></label><label>効果音<input type="range" min="0" max="100" class="vs" aria-label="効果音音量"></label></div>
@@ -118,6 +118,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
       <img src="moral.png" class="mpL" alt="道徳ポイント">
       <div class="num"><span id="rP">0</span><small>pts</small></div>
       <div>転売ヤー<b id="rN">0</b>個体 ／ 最高時速<b id="rV">0</b>km</div>
+      <div>最大<b id="rC">0</b>コンボ</div>
       <div class="rank" id="rRank"></div>
       <div class="best" id="rBest"></div>
     </div>
@@ -129,7 +130,7 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),lc=$('lc'),lx=lc.getContext('2d');
 const AMBER='#ffcf6e',RED='#ff5a3c',HL='rgba(255,225,77,.75)',MARU='"Zen Old Mincho","Noto Serif JP",serif';
-const CAMH=3.0,CEIL=4.3,WT=3.8,NEARD=.9,FAR=95,TZ=5,LEN=18,AMP=1.7,V0=15,ACC=.8,ACC2=.02,AMAX=.8+.02*60,SEG=6;
+const CAMH=3.0,CEIL=4.3,WT=3.8,NEARD=.9,FAR=95,TZ=5,LEN=18,AMP=1.7,V0=20,ACC=.6,ACC2=.02,AMAX=.6+.02*60,SEG=6;
 const HIMG=['human0.png','human1.png'].map(u=>{const i=new Image();i.src=u;return i;});
 const SIMG=new Image();SIMG.src='scalper.png';
 const NIMG=[0,'n1.png','n2.png','n3.png'].map(u=>{if(!u)return null;const i=new Image();i.src=u;return i;});
@@ -207,7 +208,7 @@ function drawLever(){
 }
 
 // ---------- game ----------
-function newGame(tut){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null};leverReset();LV.kx=LV.ky=0;
+function newGame(tut){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null,combo:0,maxCombo:0,cpulse:0,cbreak:0,cbreakN:0,csp:[]};leverReset();LV.kx=LV.ky=0;
   if(tut!=null){S.tut={step:tut,ts:1,talk:null,done:false};S.v=TV;S.nextZ=55;spawn(TUT[tut].pair);S.nextZ=1e9;return;}
   while(S.nextZ<140)spawn();}
 function spawn(force){
@@ -234,7 +235,7 @@ function update(dt){
     if(!j.locked&&j.zJ<=front){
       if(!S.lever)return end('crash');
       j.choice=S.lever;j.locked=true;S.lever=null;leverReset();sfx.clack();
-      if(j.choice==='D'){S.v=Math.max(9,S.v*.75);S.dr={t:0,zJ:j.zJ,back:null,landed:false};tone(260,900,.22,'triangle',.08);}
+      if(j.choice==='D'){S.dr={t:0,zJ:j.zJ,back:null,landed:false};tone(260,900,.22,'triangle',.08);}
     }
     if(!j.locked)continue;
     for(const o of j.occ){
@@ -245,6 +246,7 @@ function update(dt){
       launch(o,j);
     }
   }
+  for(const j of S.junc){if(j.locked&&!j.cev&&S.z+TZ>j.zJ+LEN){j.cev=true;const tot=j.occ.filter(o=>o.kind==='s').length;if(tot>0&&j.got<tot&&S.combo>0){S.cbreakN=S.combo;S.cbreak=.8;S.combo=0;tone(300,120,.25,'sawtooth',.05);}}}
   if(S.tut&&!S.tut.done){const j=S.junc[0];if(S.tut.step<2&&j&&j.locked&&S.z+TZ>j.zJ+LEN+6){S.tut.done=true;tutHint(false);return tutSuccess();}}
   S.junc=S.junc.filter(j=>j.zJ+LEN+4>S.z);
   while(S.nextZ<S.z+140)spawn();
@@ -253,13 +255,16 @@ function update(dt){
   fx(dt);
 }
 function launch(o,j){
-  const pt=Math.max(1,Math.round((S.v*6/10)**2));S.score++;S.pts+=pt;j.got++;
+  S.combo=Math.min(9999,S.combo+1);S.maxCombo=Math.max(S.maxCombo,S.combo);S.cpulse=1;
+  const pt=Math.max(1,Math.round((S.v*6/10)**2*(1+Math.min(S.combo,50)/100)));S.score++;S.pts+=pt;j.got++;
   const x=px(S.tx,TZ),y=py(TZ,1.2);
   S.fly.push({x,y,vx:(Math.random()-.5)*W*1.3+o.side*W*.3,vy:-H*(1.6+Math.random()*.5),r:0,vr:(Math.random()-.5)*16,s:F/TZ*.5,seed:o.seed});
   S.pops=[{t:0,txt:'+'+pt}];
   S.shake=Math.max(S.shake,.35);S.stop=.035;sfx.hit();
 }
 function fx(dt){
+  S.cpulse=Math.max(0,S.cpulse-dt*5);S.cbreak=Math.max(0,S.cbreak-dt);
+  for(const p of S.csp){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.t+=dt;}S.csp=S.csp.filter(p=>p.t<.45);
   for(const f of S.fly){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=H*.85*dt;f.r+=f.vr*dt;f.s*=1-dt*1.1;if(f.y<-30){f.dead=1;}}
   for(const f of S.fly)f.a=Math.max(0,Math.min(1,(f.y-H*.12)/(H*.33)));
   S.fly=S.fly.filter(f=>!f.dead&&f.a>0&&f.y<H+200);
@@ -392,6 +397,7 @@ function draw(){
    ctx.globalAlpha=1;ctx.textAlign='center';}ctx.globalAlpha=1;
   const big=(t,c)=>{ctx.save();ctx.translate(W/2,H*.46);ctx.rotate(-.07);ctx.font=`900 ${Math.min(48,W*.12)}px ${MARU}`;ctx.lineWidth=8;ctx.strokeStyle='#1a0c05';ctx.strokeText(t,0,0);ctx.fillStyle=c;ctx.fillText(t,0,0);ctx.restore();};
   if(S.over&&S.over!=='time'){ctx.fillStyle='rgba(255,40,20,.18)';ctx.fillRect(0,0,W,H);big(S.over==='human'?'人身事故':'激突',RED);}
+  drawCombo();
   drawCount();
   drawLever();
 }
@@ -434,6 +440,26 @@ function drawBox(p){
     quad([...Pw(...f.a,ht),...Pw(...f.b,ht),...Pw(...f.b,ht-.13),...Pw(...f.a,ht-.13)],sh([70,40,22],1));
     quad([...Pw(...f.a,hb+.12),...Pw(...f.b,hb+.12),...Pw(...f.b,hb),...Pw(...f.a,hb)],sh([70,40,22],1));
   }
+}
+function drawCombo(){
+  if(!S||(mode!=='play'&&mode!=='over'))return;
+  const now=performance.now()/1000,x=16,y=H*.42;
+  if(S.cbreak>0&&S.combo===0){ctx.save();ctx.globalAlpha=Math.min(1,S.cbreak/.4);ctx.textAlign='left';ctx.font=`900 30px ${MARU}`;ctx.lineWidth=5;ctx.strokeStyle='#1a0c05';
+    const yy=y+(.8-S.cbreak)*40;ctx.strokeText(S.cbreakN,x,yy);ctx.fillStyle='#ff5a3c';ctx.fillText(S.cbreakN,x,yy);ctx.font=`900 15px ${MARU}`;ctx.strokeText('コンボ途切れ',x,yy+22);ctx.fillText('コンボ途切れ',x,yy+22);ctx.restore();return;}
+  const c=S.combo;if(c<1)return;
+  let size=c>=10?44:32,amp=c>=100?.5:.25;let sc=1+amp*S.cpulse*S.cpulse+(c>=100?.05*Math.sin(now*14):0);
+  let col='#f4e6cc';
+  if(c>=1000)col=`hsl(${(now*140)%360},100%,66%)`;
+  else if(c>=100){const k=(Math.sin(now*2.2)+1)/2;col=`rgb(${255-160*k|0},${211+21*k|0},${77+178*k|0})`;}
+  else if(c>=50)col='#ffd34d';
+  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.font=`900 ${size}px ${MARU}`;ctx.lineWidth=6;ctx.strokeStyle='#1a0c05';const t=String(c);ctx.strokeText(t,0,0);ctx.fillStyle=col;ctx.fillText(t,0,0);
+  const tw=ctx.measureText(t).width;
+  ctx.font=`900 15px ${MARU}`;ctx.lineWidth=4;ctx.strokeText('コンボ',0,20);ctx.fillStyle=col;ctx.fillText('コンボ',0,20);
+  ctx.font=`700 13px ${MARU}`;const b=`道徳 +${Math.min(c,50)}%`;ctx.strokeText(b,0,37);ctx.fillStyle='#c9a67a';ctx.fillText(b,0,37);
+  ctx.restore();
+  if(c>=300&&mode==='play'&&!paused){for(let k=0;k<2;k++)S.csp.push({x:x+Math.random()*tw*sc,y:y-size*.4*sc+(Math.random()-.5)*size*sc,vx:(Math.random()-.5)*160,vy:-60-Math.random()*120,t:0});}
+  ctx.strokeStyle=c>=1000?`hsl(${(now*140+180)%360},100%,70%)`:'#ffb347';ctx.lineWidth=2;for(const p of S.csp)seg(p.x,p.y,p.x-p.vx*.03,p.y-p.vy*.03);
 }
 function drawTrolley(){
   const pose=trolleyPose();if(pose){drawBox(pose);return;}
@@ -542,8 +568,7 @@ const TUT=[
          ['k','normal','I’ve just been ln this place before！'],
          ['t','smile','Higher on！the streets!'],
          ['k','normal','本当に嬉しい。気分はもうI am god’s childですよ。'],
-         ['t','normal','ただし、ドリフトするとスピードが落ちるわ。'],
-        ['t','normal','1人あたりの点は下がるけど、そのぶん安全にもなる。使いどころが腕の見せどころさんよ。'],
+         ['t','normal','転売ヤーを残らず轢いて、コンボを繋ぐのよ！'],
          ['k','normal','もちろん作業員さんがいるところに複線ドリフトしたら人身事故ですからね。'],
          ['t','smile','これで練習はおしまい。<br>さあ、行ってらっしゃい。あなたの正義、見せてもらうわ。']]},
 ];
@@ -584,11 +609,11 @@ function bgmPlay(){const a=$('bgm');try{applyVol(false);const p=a.play();if(p)p.
 function bgmStop(){try{$('bgm').pause();}catch(e){}}
 function start(){au();const a=$('bgm');try{a.currentTime=0;const pp=a.play();if(pp)pp.then(()=>{if(mode==='count')a.pause();}).catch(()=>{});}catch(e){}newGame();mode='count';S.cd=0;S.cdLast=0;paused=false;['ovT','ovP','ovR'].forEach(i=>$(i).classList.add('hide'));}
 const URL_='https://cceight.github.io/torokko/';
-const shareText=()=>`あなたはトロッコ問題で道徳ポイント${S.pts}ptsの『選択』をした。\n${URL_}\n#トロッコ問題 #逡巡トロッコ問題 #ぱっちゲームス`;
+const shareText=()=>`あなたはトロッコ問題で道徳ポイント${S.pts}ptsの『選択』をした。（最大${S.maxCombo}コンボ）\n${URL_}\n#トロッコ問題 #逡巡トロッコ問題 #ぱっちゲームス`;
 function showResult(){
   const n=S.pts,best=Math.max(getBest(),n);setBest(best);
   const why={human:['人身事故','作業員さんを巻き込みました'],crash:['分岐器に激突','何もしないのが、一番の事故']}[S.over];
-  $('rWhy').textContent=why[0];$('rWhy2').textContent=why[1];$('rP').textContent=n;$('rN').textContent=S.score;$('rV').textContent=Math.round(S.vmax*6);$('rRank').textContent=rankOf(n);
+  $('rWhy').textContent=why[0];$('rWhy2').textContent=why[1];$('rP').textContent=n;$('rN').textContent=S.score;$('rV').textContent=Math.round(S.vmax*6);$('rC').textContent=S.maxCombo;$('rRank').textContent=rankOf(n);
   $('rBest').textContent=n>=best&&n>0?'自己ベスト更新！':`自己ベスト ${best} pts`;
   $('rX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText());
   $('ovR').classList.remove('hide');
