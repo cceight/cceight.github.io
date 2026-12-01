@@ -76,9 +76,10 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
 .rank{display:inline-block;background:var(--amber);color:#1a120d;padding:0 10px;font-size:20px;border-radius:0}
 .rank.gold{background:linear-gradient(135deg,#8a6a12,#ffe58a 30%,#c99a2e 55%,#fff3c0 75%,#a0761a);color:#2a1a05;box-shadow:0 0 14px rgba(255,210,90,.55)}
 .rank.diamond{background:linear-gradient(120deg,#9fe4ff 0%,#3d8bff 22%,#e8fbff 40%,#5fb8ff 58%,#1f5fd8 76%,#c8f2ff 100%);background-size:250% 250%;color:#04162e;box-shadow:0 0 16px rgba(110,190,255,.75),inset 0 0 0 1px rgba(255,255,255,.6);animation:rkshine 3.2s linear infinite}
-.rank.rainbow{background:linear-gradient(90deg,#ff5a5a,#ffb347,#ffe14d,#7dff8a,#5fe8ff,#7a7dff,#ff7ae5,#ff5a5a);background-size:300% 100%;color:#1a0c05;text-shadow:0 1px 0 rgba(255,255,255,.6);box-shadow:0 0 18px rgba(255,255,255,.45);animation:rkrb 3s linear infinite}
-@keyframes rkrb{to{background-position:300% 0}}@keyframes rkshine{0%{background-position:0% 0%}100%{background-position:250% 250%}}
-@media(prefers-reduced-motion:reduce){.rank.diamond,.rank.rainbow{animation:none}}
+.rank.rainbow{position:relative;overflow:hidden;background:linear-gradient(90deg,#ff2d55,#ff6b2d,#ffb02d,#ffe82d,#b6ff2d,#2dff6b,#2dffd0,#2dd0ff,#2d7bff,#5a2dff,#a02dff,#ff2de0,#ff2d9a,#ff2d55,#ff6b2d,#ffb02d,#ffe82d,#b6ff2d,#2dff6b,#2dffd0,#2dd0ff,#2d7bff,#5a2dff,#a02dff,#ff2de0,#ff2d9a,#ff2d55);background-size:200% 100%;color:#fff;text-shadow:1px 1px 0 #0b1030,-1px 1px 0 #0b1030,1px -1px 0 #0b1030,-1px -1px 0 #0b1030,0 2px 4px rgba(0,0,0,.5);box-shadow:0 0 22px rgba(255,255,255,.55),0 0 6px rgba(255,120,220,.8);animation:rkrb 2.2s linear infinite}
+.rank.rainbow::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-40%;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:rkglint 1.8s ease-in-out infinite}
+@keyframes rkrb{to{background-position:-200% 0}}@keyframes rkglint{0%{left:-40%}60%,100%{left:130%}}@keyframes rkshine{0%{background-position:0% 0%}100%{background-position:250% 250%}}
+@media(prefers-reduced-motion:reduce){.rank.diamond,.rank.rainbow,.rank.rainbow::after{animation:none}.rank.rainbow::after{display:none}}
 </style>
 </head>
 <body>
