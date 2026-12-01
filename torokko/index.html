@@ -74,6 +74,11 @@ rt{font:700 13px "Zen Old Mincho","Noto Serif JP",serif;color:#c9a67a;letter-spa
 .num{font:900 clamp(64px,22vw,96px)/1 "Zen Old Mincho","Noto Serif JP",serif;color:var(--amber)}
 .num small{font-size:28px}
 .rank{display:inline-block;background:var(--amber);color:#1a120d;padding:0 10px;font-size:20px;border-radius:0}
+.rank.gold{background:linear-gradient(135deg,#8a6a12,#ffe58a 30%,#c99a2e 55%,#fff3c0 75%,#a0761a);color:#2a1a05;box-shadow:0 0 14px rgba(255,210,90,.55)}
+.rank.diamond{background:linear-gradient(120deg,#9fe4ff 0%,#3d8bff 22%,#e8fbff 40%,#5fb8ff 58%,#1f5fd8 76%,#c8f2ff 100%);background-size:250% 250%;color:#04162e;box-shadow:0 0 16px rgba(110,190,255,.75),inset 0 0 0 1px rgba(255,255,255,.6);animation:rkshine 3.2s linear infinite}
+.rank.rainbow{background:linear-gradient(90deg,#ff5a5a,#ffb347,#ffe14d,#7dff8a,#5fe8ff,#7a7dff,#ff7ae5,#ff5a5a);background-size:300% 100%;color:#1a0c05;text-shadow:0 1px 0 rgba(255,255,255,.6);box-shadow:0 0 18px rgba(255,255,255,.45);animation:rkrb 3s linear infinite}
+@keyframes rkrb{to{background-position:300% 0}}@keyframes rkshine{0%{background-position:0% 0%}100%{background-position:250% 250%}}
+@media(prefers-reduced-motion:reduce){.rank.diamond,.rank.rainbow{animation:none}}
 </style>
 </head>
 <body>
@@ -607,7 +612,7 @@ function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;stepLever(dt)
 requestAnimationFrame(loop);
 
 // ---------- screens ----------
-const ranks=[[0,'傍観者'],[5000,'見習い車掌'],[20000,'転売ヤー狩り'],[50000,'坑道の守護神'],[120000,'伝説の即決王'],[300000,'音速の断罪者']];
+const ranks=[[0,'傍観者'],[5000,'見習い車掌'],[20000,'転売ヤー狩り'],[50000,'勧善懲悪'],[100000,'正義の味方'],[200000,'音速の断罪者','gold'],[500000,'倫理学の特異点','diamond'],[1000000,'最高位人権道徳者','rainbow']];
 const getBest=()=>{try{return+localStorage.getItem('shunjun-trolley-best2')||0}catch(e){return 0}};
 const setBest=v=>{try{localStorage.setItem('shunjun-trolley-best2',v)}catch(e){}};
 const rankOf=n=>ranks.filter(a=>n>=a[0]).pop()[1];
@@ -620,7 +625,7 @@ const shareText=()=>`あなたはトロッコ問題で道徳ポイント${S.pts}
 function showResult(){
   const n=S.pts,best=Math.max(getBest(),n);setBest(best);
   const why={human:['人身事故','作業員さんを巻き込みました'],crash:['分岐器に激突','何もしないのが、一番の事故']}[S.over];
-  $('rWhy').textContent=why[0];$('rWhy2').textContent=why[1];$('rP').textContent=n;$('rN').textContent=S.score;$('rV').textContent=Math.round(S.vmax*6);$('rC').textContent=S.maxCombo;$('rRank').textContent=rankOf(n);
+  $('rWhy').textContent=why[0];$('rWhy2').textContent=why[1];$('rP').textContent=n;$('rN').textContent=S.score;$('rV').textContent=Math.round(S.vmax*6);$('rC').textContent=S.maxCombo;$('rRank').textContent=rankOf(n);$('rRank').className='rank '+(ranks.filter(a=>n>=a[0]).pop()[2]||'');
   $('rBest').textContent=n>=best&&n>0?'自己ベスト更新！':`自己ベスト ${best} pts`;
   $('rX').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(shareText());
   $('ovR').classList.remove('hide');
