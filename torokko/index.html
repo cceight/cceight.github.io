@@ -393,7 +393,9 @@ function draw(){
   ctx.globalCompositeOperation='lighter';
   for(const[x,y,dz]of S._lamps){const r=Math.min(H*.5,1.6*F/dz),g=ctx.createRadialGradient(x,y,0,x,y,r),a=.22*lit(dz);g.addColorStop(0,`rgba(255,170,70,${a})`);g.addColorStop(1,'rgba(255,170,70,0)');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
   // headlamp beam
-  {const hx=px(S.tx,TZ+.3),hyy=py(TZ+.3,1.95),vx=W/2+(S.tx*.2-S.camX)*F/40,vy=py(40,.6),g=ctx.createLinearGradient(hx,hyy,vx,vy);g.addColorStop(0,'rgba(255,230,160,.22)');g.addColorStop(1,'rgba(255,230,160,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(hx,hyy);ctx.lineTo(vx-W*.28,vy-H*.06);ctx.lineTo(vx+W*.28,vy+H*.06);ctx.closePath();ctx.fill();}
+  {const BZ=28,jc=jAt(S.z+TZ),side=jc&&jc.locked&&jc.choice!=='D'?(jc.choice==='L'?-1:1):0,ax=side?trackX(S.z+BZ,side):0;
+   const hx=px(S.tx,TZ+.3),hyy=py(TZ+.3,1.95),lx=px(ax-1.6,BZ),rx=px(ax+1.6,BZ),fy=py(BZ,.3),mx=(lx+rx)/2,g=ctx.createLinearGradient(hx,hyy,mx,fy);
+   g.addColorStop(0,'rgba(255,230,160,.22)');g.addColorStop(1,'rgba(255,230,160,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(hx,hyy);ctx.lineTo(lx,fy);ctx.lineTo(rx,fy);ctx.closePath();ctx.fill();}
   ctx.globalCompositeOperation='source-over';
   ctx.restore();
   // vignette
