@@ -211,15 +211,22 @@ function drawLever(){
 function newGame(tut){S={t:0,z:0,v:V0,score:0,pts:0,vmax:V0,junc:[],nextZ:45,camX:0,tx:0,lever:null,fly:[],stars:[],pops:[],sparks:[],dust:[],shake:0,stop:0,dr:null,over:null,combo:0,maxCombo:0,cpulse:0,cbreak:0,cbreakN:0,csp:[]};leverReset();LV.kx=LV.ky=0;
   if(tut!=null){S.tut={step:tut,ts:1,talk:null,done:false};S.v=TV;S.nextZ=55;spawn(TUT[tut].pair);S.nextZ=1e9;return;}
   while(S.nextZ<140)spawn();}
+// 両方転売ヤーの分岐：土台は1と5、ドリフト両取り1回ごとに合計+1（少ない側から交互、各10・合計20まで）
+function ssCounts(smallSide){const d=S.drifts||0,tot=Math.min(20,6+d);let a=Math.min(10,1+Math.ceil(d/2)),b=Math.min(10,5+Math.floor(d/2));const r=tot-a-b;if(r>0){if(a<10)a=Math.min(10,a+r);else b=Math.min(10,b+r);}
+  return{[smallSide]:a,[-smallSide]:b};}
+function refreshSS(){for(const j of S.junc){if(!j.both||j.locked||j.zJ-S.z<FAR+5||(S.tut))continue;const n=ssCounts(j.n['-1']<=j.n['1']?-1:1);j.occ=[];
+  for(const side of[-1,1])for(let i=0;i<n[side];i++)j.occ.push({side,z:j.zJ+8+i*.9,jit:(Math.random()-.5)*.5,kind:'s',alive:true,seed:Math.random()});
+  j.n={'-1':n[-1],'1':n[1]};}}
 function spawn(force){
   const zJ=S.nextZ;S.nextZ+=LEN+(16+Math.random()*16)*(S.rush?.7:1);
   // 4 patterns: 転売ヤー+人間 40% / 転売ヤー+なし 25% / 人間+なし 20% / 両方転売ヤー 15%
   const r=Math.random(),pair=force?force.slice():r<.4?['s','h']:r<.65?['s','e']:r<.85?['h','e']:zJ>60?['s','s']:['s','h'];
   if(Math.random()<.5)pair.reverse();
   const both=pair[0]==='s'&&pair[1]==='s',t={'-1':pair[0],'1':pair[1]},occ=[];
+  const ssN=ssCounts(Math.random()<.5?-1:1);
   for(const side of[-1,1]){
     if(t[side]==='h')occ.push({side,z:zJ+9.5,jit:0,kind:'h',alive:true,seed:Math.random()});
-    else if(t[side]==='s'){const n=force&&both?3:both?2+rnd(4):5;for(let i=0;i<n;i++)occ.push({side,z:zJ+8+i*.9,jit:(Math.random()-.5)*.5,kind:'s',alive:true,seed:Math.random()});}
+    else if(t[side]==='s'){const n=force&&both?3:both?ssN[side]:5;for(let i=0;i<n;i++)occ.push({side,z:zJ+8+i*.9,jit:(Math.random()-.5)*.5,kind:'s',alive:true,seed:Math.random()});}
   }
   S.junc.push({zJ,both,occ,t,choice:null,locked:false,n:{'-1':occ.filter(o=>o.side<0).length,'1':occ.filter(o=>o.side>0).length},got:0});
 }
@@ -246,7 +253,7 @@ function update(dt){
       launch(o,j);
     }
   }
-  for(const j of S.junc){if(j.locked&&!j.cev&&S.z+TZ>j.zJ+LEN){j.cev=true;const tot=j.occ.filter(o=>o.kind==='s').length;if(tot>0&&j.got<tot&&S.combo>0){S.cbreakN=S.combo;S.cbreak=.8;S.combo=0;tone(300,120,.25,'sawtooth',.05);}}}
+  for(const j of S.junc){if(j.locked&&!j.cev&&S.z+TZ>j.zJ+LEN){j.cev=true;const tot=j.occ.filter(o=>o.kind==='s').length;if(j.both&&j.choice==='D'&&j.got>=tot&&!S.tut){S.drifts=(S.drifts||0)+1;refreshSS();}if(tot>0&&j.got<tot&&S.combo>0){S.cbreakN=S.combo;S.cbreak=.8;S.combo=0;tone(300,120,.25,'sawtooth',.05);}}}
   if(S.tut&&!S.tut.done){const j=S.junc[0];if(S.tut.step<2&&j&&j.locked&&S.z+TZ>j.zJ+LEN+6){S.tut.done=true;tutHint(false);return tutSuccess();}}
   S.junc=S.junc.filter(j=>j.zJ+LEN+4>S.z);
   while(S.nextZ<S.z+140)spawn();
