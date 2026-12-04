@@ -1,26 +1,26 @@
 {
- "built": "2026-11-21",
+ "built": "2026-12-04",
  "tiers": {
   "SR": {
-   "count": 57816,
+   "count": 58006,
    "chunks": 6,
-   "minLinks": 378,
-   "maxLinks": 420895
+   "minLinks": 377,
+   "maxLinks": 422176
   },
   "R": {
-   "count": 144539,
+   "count": 145015,
    "chunks": 15,
    "minLinks": 148,
-   "maxLinks": 378
+   "maxLinks": 377
   },
   "UC": {
-   "count": 433618,
+   "count": 435045,
    "chunks": 44,
    "minLinks": 27,
    "maxLinks": 148
   },
   "C": {
-   "count": 794966,
+   "count": 797583,
    "chunks": 80,
    "minLinks": 0,
    "maxLinks": 27
@@ -29,7 +29,7 @@
    "count": 132
   },
   "SSR": {
-   "count": 2546
+   "count": 2551
   }
  }
 }
