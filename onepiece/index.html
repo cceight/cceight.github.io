@@ -39,6 +39,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .btns .main{background:var(--ink);color:var(--bg);font-size:20px;min-height:64px;padding:0 26px}
 .say{border:1px solid var(--ink);background:var(--bg);padding:14px 18px;font-size:20px;font-weight:800;max-width:20em}
 .small{font-size:13px;opacity:.75}
+#lvl{width:min(280px,80%);margin:14px auto 0}
+.tube{position:relative;height:30px;border:1px solid var(--ink);border-radius:15px;background:#e7dcc3}
+.tube::before{content:"";position:absolute;left:50%;top:3px;bottom:3px;border-left:1px solid var(--ink)}
+#bub{position:absolute;top:4px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--acc);border:1px solid var(--ink)}
+#lvl.off{opacity:.35}
+#lvT{margin:6px 0 0;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -51,8 +57,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 <p class="small">ぱっちゲームス</p>
 <h1>大佐のズボンに<br>アイスを<br>食わせようゲーム</h1>
 <div class="frame"><p>スマホを傾けて、<br>アイスのバランスを保って、<br>倒さずに大佐の脚まで走りきろう</p></div>
+<div id="lvl"><div class="tube"><i id="bub"></i></div><p id="lvT" class="small"></p></div>
 <p class="small">PCは ← → キー、または画面を左右にドラッグ</p>
-</div><div class="btns"><button class="main" id="bStart">走る</button></div></div>
+</div><div class="btns"><button id="bGyro"></button><button class="main" id="bStart">走る</button></div></div>
 
 <div class="ov" id="clear"><div class="body">
 <p class="small" id="cStage"></p>
@@ -96,9 +103,23 @@ function startStage(){
   t=0;dist=0;len=Math.min(7+stage*0.6,14);x=0;vx=0;th=(Math.random()-.5)*0.02;om=0;stepT=0;frame=0;fly=[];splat=0;splats=[];phi=0;rad=R0;yaw=0;
   g0=gamma??0;state='run';show(null);bgmPlay(); // 走り出したらBGM
 }
+// ジャイロ操作のオンオフ（この端末に記憶）
+let gyroOn=true;try{gyroOn=localStorage.getItem('patch-onepiece-gyro')!=='off'}catch(e){}
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)gamma=e.gamma});
 async function askTilt(){
+  if(!gyroOn)return;
   try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
-  addEventListener('deviceorientation',e=>{if(e.gamma!=null)gamma=e.gamma});
+}
+function gyroLabel(){$('bGyro').textContent='ジャイロ操作：'+(gyroOn?'オン':'オフ')}
+gyroLabel();
+$('bGyro').onclick=async()=>{gyroOn=!gyroOn;try{localStorage.setItem('patch-onepiece-gyro',gyroOn?'on':'off')}catch(e){}gyroLabel();await askTilt()};
+// タイトル画面の水平器
+function drawLevel(){
+  const L=$('lvl'),B=$('bub'),T=$('lvT');L.classList.toggle('off',!gyroOn);
+  if(!gyroOn){B.style.left='50%';T.textContent='ジャイロ操作はオフ（ドラッグかキーで操作）';return}
+  if(gamma==null){B.style.left='50%';T.textContent='センサー待ち…（iPhoneはボタンを押すと有効）';return}
+  const v=Math.max(-1,Math.min(1,gamma/30));B.style.left=(50+v*42)+'%';
+  T.textContent=Math.abs(gamma)<0.5?'傾き：水平':`傾き：${gamma>0?'右':'左'} ${Math.abs(gamma).toFixed(1)}°`;
 }
 $('bStart').onclick=async()=>{await askTilt();n=START_N;stage=1;startStage()};
 $('bNext').onclick=()=>{stage++;n=nOf(stage);startStage()};
@@ -124,7 +145,7 @@ $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText()
 
 function input(){
   let u=keyU+dragU;
-  if(gamma!=null)u+=(gamma-g0)/18;
+  if(gyroOn&&gamma!=null)u+=(gamma-g0)/18;
   return Math.max(-1,Math.min(1,u));
 }
 function step(dt){
@@ -234,7 +255,7 @@ let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(state==='run'&&!paused){let r=dt;while(r>0){const h=Math.min(r,1/120);step(h);r-=h;if(state!=='run')break}}
-  if(state==='title'){t=(t||0)+dt;dist=0}
+  if(state==='title'){t=(t||0)+dt;dist=0;drawLevel()}
   drawRoad();if(state!=='title')drawColonel();drawSplats();drawRunner();if(fly.length)drawFly(dt);
   $('hud').textContent=state==='title'?'':`ステージ${stage}　${n}段`;
   requestAnimationFrame(loop);
